@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>บันทึกรายรับ-รายจ่าย</title>
-  <!-- ฟอนต์ไม่มีหัว Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS & FontAwesome -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script>
@@ -19,7 +17,7 @@
           colors: {
             ktb: {
               light: '#E6F5FC',
-              DEFAULT: '#00A3E0', // ฟ้ากรุงไทย
+              DEFAULT: '#00A3E0',
               dark: '#007AB8',
               navy: '#005A8C'
             }
@@ -37,28 +35,29 @@
 </head>
 <body class="font-sans text-slate-800 antialiased">
 
-  <!-- App Container (Mobile First) -->
   <div class="max-w-md mx-auto min-h-screen bg-[#F4F8FB] relative shadow-xl overflow-x-hidden">
-    
-    <!-- Header โทนสีฟ้ากรุงไทย -->
     <header class="bg-gradient-to-br from-[#00A3E0] to-[#007AB8] text-white px-5 pt-8 pb-16 rounded-b-[2rem] shadow-md">
       <div class="flex justify-between items-center mb-4">
         <div>
           <p class="text-xs text-sky-100 font-light">กระเป๋าเงินส่วนตัว</p>
           <h1 class="text-lg font-semibold tracking-wide">รายรับ - รายจ่าย</h1>
         </div>
-        <button onclick="fetchData()" class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center active:scale-95 transition">
-          <i class="fa-solid fa-rotate-right text-sm" id="refreshIcon"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="resetToken()" title="เปลี่ยนรหัสผ่าน" class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center active:scale-95 transition">
+            <i class="fa-solid fa-key text-xs"></i>
+          </button>
+          <button onclick="fetchData(currentMonth)" title="รีเฟรช" class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center active:scale-95 transition">
+            <i class="fa-solid fa-rotate-right text-sm" id="refreshIcon"></i>
+          </button>
+        </div>
       </div>
-      
+
       <div class="text-center mt-2">
-        <p class="text-xs text-sky-100">ยอดเงินคงเหลือสุทธิ</p>
+        <p class="text-xs text-sky-100" id="periodLabel">ยอดเงินคงเหลือสุทธิ (เดือนปัจจุบัน)</p>
         <h2 class="text-3xl font-bold mt-1" id="balanceText">฿0.00</h2>
       </div>
     </header>
 
-    <!-- Summary Cards (ลอยทับขอบ Header) -->
     <div class="px-4 -mt-10">
       <div class="bg-white rounded-2xl shadow-sm p-4 grid grid-cols-2 divide-x divide-slate-100 border border-sky-50">
         <div class="text-center pr-2">
@@ -78,15 +77,16 @@
       </div>
     </div>
 
-    <!-- Main Content Area -->
     <main class="px-4 mt-5 safe-bottom">
-      
-      <!-- PAGE 1: หน้าหลัก (รายการล่าสุด) -->
       <section id="page-home" class="page-section">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-semibold text-slate-700">รายการล่าสุด</h3>
-          <span class="text-xs text-ktb-dark font-medium" id="txCount">0 รายการ</span>
+        <div class="flex justify-between items-center gap-2 mb-3">
+          <select id="monthSelect" onchange="fetchData(this.value)"
+            class="bg-white border border-sky-100 text-slate-700 text-xs font-medium px-3 py-2 rounded-xl shadow-sm focus:outline-none focus:border-ktb">
+            <option value="current">เดือนปัจจุบัน (Sheet1)</option>
+          </select>
+          <span class="text-xs text-ktb-dark font-medium whitespace-nowrap" id="txCount">0 รายการ</span>
         </div>
+
         <div id="loadingState" class="text-center py-10 text-slate-400 text-sm hidden">
           <i class="fa-solid fa-circle-notch fa-spin text-ktb text-2xl mb-2"></i>
           <p>กำลังซิงก์ข้อมูลจาก Google Sheet...</p>
@@ -94,15 +94,13 @@
         <div id="txList" class="space-y-2.5"></div>
       </section>
 
-      <!-- PAGE 2: เพิ่มรายการ -->
       <section id="page-add" class="page-section hidden">
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-50">
           <h3 class="text-base font-semibold text-ktb-navy mb-4 flex items-center gap-2">
             <i class="fa-solid fa-circle-plus text-ktb"></i> บันทึกรายการใหม่
           </h3>
-          
+
           <form id="txForm" class="space-y-4">
-            <!-- สลับ รายจ่าย / รายรับ -->
             <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
               <button type="button" id="btnExpense" onclick="setType('expense')" class="py-2 rounded-lg text-sm font-medium bg-white text-rose-500 shadow-sm transition">
                 <i class="fa-solid fa-minus-circle mr-1"></i> รายจ่าย
@@ -146,7 +144,6 @@
         </div>
       </section>
 
-      <!-- PAGE 3: สรุปตามหมวดหมู่ -->
       <section id="page-summary" class="page-section hidden">
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-50">
           <h3 class="text-base font-semibold text-ktb-navy mb-4 flex items-center gap-2">
@@ -155,38 +152,33 @@
           <div id="categorySummary" class="space-y-3"></div>
         </div>
       </section>
-
     </main>
 
-    <!-- Bottom Navigation Bar -->
     <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-50 rounded-t-2xl shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
       <button onclick="switchPage('home')" id="nav-home" class="nav-btn nav-active flex flex-col items-center gap-1 text-slate-400">
         <i class="fa-solid fa-house text-lg"></i>
         <span class="text-[11px] font-medium">หน้าหลัก</span>
       </button>
-      
+
       <button onclick="switchPage('add')" id="nav-add" class="relative -mt-7 flex flex-col items-center">
         <div class="w-14 h-14 rounded-full bg-gradient-to-br from-[#00A3E0] to-[#007AB8] text-white flex items-center justify-center shadow-lg shadow-sky-300 border-4 border-[#F4F8FB] active:scale-95 transition">
           <i class="fa-solid fa-plus text-xl"></i>
         </div>
         <span class="text-[11px] font-medium text-slate-500 mt-0.5">จดบันทึก</span>
       </button>
-      
+
       <button onclick="switchPage('summary')" id="nav-summary" class="nav-btn flex flex-col items-center gap-1 text-slate-400">
         <i class="fa-solid fa-chart-simple text-lg"></i>
         <span class="text-[11px] font-medium">สรุปผล</span>
       </button>
     </nav>
-
   </div>
 
-  <!-- Toast แจ้งเตือน -->
   <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition duration-300 z-50"></div>
 
   <script>
-    // ====== วาง Web App URL จาก Google Apps Script ที่นี่ ======
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzKjj6h_yZ6d9GTfdSXj77Nhs-Nb8-6J_Y-pC2W8tWdtjR5FAwlA2l1WeyNXCkJr7pMAg/exec';
-    // ==========================================================
+    const API_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+    const TOKEN_KEY = 'expense_app_token';
 
     const CATEGORIES = {
       expense: ['อาหารและเครื่องดื่ม', 'เดินทาง/น้ำมัน', 'ช้อปปิ้ง/ของใช้', 'บิล/ค่าใช้จ่ายรายเดือน', 'สุขภาพ/ออกกำลังกาย', 'อื่นๆ'],
@@ -194,17 +186,32 @@
     };
 
     let transactions = [];
+    let currentMonth = 'current';
 
-    // ตั้งค่าเริ่มต้น
     document.getElementById('txDate').valueAsDate = new Date();
     setType('expense');
-    fetchData();
+    fetchData('current');
+
+    function getToken() {
+      let token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        token = prompt('กรุณาใส่รหัสผ่านเพื่อเข้าดูข้อมูล:');
+        if (token) localStorage.setItem(TOKEN_KEY, token.trim());
+      }
+      return (token || '').trim();
+    }
+
+    function resetToken() {
+      localStorage.removeItem(TOKEN_KEY);
+      showToast('ล้างรหัสผ่านแล้ว กรุณาใส่รหัสใหม่');
+      fetchData(currentMonth);
+    }
 
     function setType(type) {
       document.getElementById('txType').value = type;
       const btnExp = document.getElementById('btnExpense');
       const btnInc = document.getElementById('btnIncome');
-      
+
       if (type === 'expense') {
         btnExp.className = 'py-2 rounded-lg text-sm font-medium bg-white text-rose-500 shadow-sm transition';
         btnInc.className = 'py-2 rounded-lg text-sm font-medium text-slate-500 transition';
@@ -239,25 +246,53 @@
       return '฿' + Number(num).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    async function fetchData() {
+    function renderMonthOptions(sheets, selected) {
+      const select = document.getElementById('monthSelect');
+      const options = [`<option value="current">เดือนปัจจุบัน (Sheet1)</option>`];
+      (sheets || []).forEach(name => {
+        options.push(`<option value="${name}">ย้อนหลัง ${name}</option>`);
+      });
+      select.innerHTML = options.join('');
+      select.value = selected;
+    }
+
+    async function fetchData(month = 'current') {
       if (API_URL.includes('YOUR_SCRIPT_ID')) {
         showToast('กรุณาใส่ API_URL ของ Apps Script ในไฟล์ index.html');
         return;
       }
+
+      const token = getToken();
+      if (!token) return;
+
       const icon = document.getElementById('refreshIcon');
       const loading = document.getElementById('loadingState');
       icon.classList.add('fa-spin');
       loading.classList.remove('hidden');
-      
+
       try {
-        const res = await fetch(API_URL);
+        const url = `${API_URL}?token=${encodeURIComponent(token)}&month=${encodeURIComponent(month)}`;
+        const res = await fetch(url);
         const json = await res.json();
+
+        if (json.status === 'error' && json.message === 'Unauthorized') {
+          localStorage.removeItem(TOKEN_KEY);
+          showToast('รหัสผ่านไม่ถูกต้อง');
+          return;
+        }
+
         if (json.status === 'success') {
+          currentMonth = json.month || 'current';
           transactions = json.data || [];
+          renderMonthOptions(json.sheets || [], currentMonth);
+          document.getElementById('periodLabel').textContent =
+            currentMonth === 'current'
+              ? 'ยอดเงินคงเหลือสุทธิ (เดือนปัจจุบัน)'
+              : `ยอดเงินคงเหลือสุทธิ (ย้อนหลัง ${currentMonth})`;
           renderAll();
         }
       } catch (err) {
-        showToast('ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบ URL');
+        showToast('ไม่สามารถโหลดข้อมูลได้');
       } finally {
         icon.classList.remove('fa-spin');
         loading.classList.add('hidden');
@@ -282,6 +317,7 @@
         return;
       }
 
+      const isCurrent = currentMonth === 'current';
       listEl.innerHTML = transactions.map(t => {
         const isInc = t.type === 'income';
         return `
@@ -299,9 +335,11 @@
               <span class="text-sm font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-500'}">
                 ${isInc ? '+' : '-'}${Number(t.amount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
               </span>
-              <button onclick="deleteTx('${t.id}')" class="text-slate-300 hover:text-rose-500 p-1">
-                <i class="fa-regular fa-trash-can text-xs"></i>
-              </button>
+              ${isCurrent ? `
+                <button onclick="deleteTx('${t.id}')" class="text-slate-300 hover:text-rose-500 p-1">
+                  <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+              ` : ''}
             </div>
           </div>
         `;
@@ -342,11 +380,15 @@
 
     document.getElementById('txForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const token = getToken();
+      if (!token) return;
+
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.textContent = 'กำลังบันทึก...';
 
       const payload = {
+        token,
         action: 'add',
         date: document.getElementById('txDate').value,
         type: document.getElementById('txType').value,
@@ -358,7 +400,7 @@
       try {
         await fetch(API_URL, {
           method: 'POST',
-          mode: 'no-cors', // เลี่ยง CORS กับ Apps Script
+          mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
@@ -366,7 +408,7 @@
         document.getElementById('txNote').value = '';
         showToast('บันทึกข้อมูลสำเร็จ!');
         switchPage('home');
-        setTimeout(fetchData, 1000);
+        setTimeout(() => fetchData('current'), 1000);
       } catch (err) {
         showToast('เกิดข้อผิดพลาดในการบันทึก');
       } finally {
@@ -377,15 +419,18 @@
 
     async function deleteTx(id) {
       if (!confirm('ต้องการลบรายการนี้ใช่หรือไม่?')) return;
+      const token = getToken();
+      if (!token) return;
+
       try {
         await fetch(API_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'delete', id: id })
+          body: JSON.stringify({ token, action: 'delete', id })
         });
         showToast('ลบรายการเรียบร้อย');
-        setTimeout(fetchData, 800);
+        setTimeout(() => fetchData('current'), 800);
       } catch (err) {
         showToast('ลบข้อมูลไม่สำเร็จ');
       }
